@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import * as cheerio from "cheerio";
+import { parsePage } from "@/lib/parser";
 
 export async function POST(req: NextRequest) {
   let body: { url?: string };
@@ -70,22 +70,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Failed to read response body." }, { status: 502 });
   }
 
-  const $ = cheerio.load(html);
-
-  const title = $("title").first().text().trim() || "No title found";
-  const metaDescription =
-    $('meta[name="description"]').attr("content")?.trim() || "No meta description found";
-  const h1Count = $("h1").length;
-
-  let imagesMissingAlt = 0;
-  $("img").each((_, el) => {
-    const alt = $(el).attr("alt");
-    if (alt === undefined || alt.trim() === "") imagesMissingAlt++;
-  });
-
-  $("script, style, noscript").remove();
-  const bodyText = $("body").text().replace(/\s+/g, " ").trim();
-  const wordCount = bodyText ? bodyText.split(" ").filter(Boolean).length : 0;
+  const { title, metaDescription, h1Count, imagesMissingAlt, wordCount } = parsePage(html);
 
   return NextResponse.json({
     url: parsedUrl.toString(),
